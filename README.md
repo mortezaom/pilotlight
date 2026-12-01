@@ -12,6 +12,17 @@ Self-hosted uptime monitoring and status page that runs entirely on Cloudflare's
 - **Themes**: six families (Pilotlight, Prism, Terminal, Blueprint, Signal, Graphite), each with a dark and a light variant. A theme changes colors, fonts, corners, borders, spacing, history bars and the hero, not just the palette. The admin picks a dark and a light theme; visitors get whichever matches their system setting
 - **Secure by default**: one admin account claimed with a setup secret, rate-limited login, logout that revokes every session, CSRF checks
 
+## Checks
+
+Every check runs from the Worker itself; there's nothing extra to host.
+
+| Type | Up when | Can't reach |
+| --- | --- | --- |
+| HTTPS / HTTP | The server answers with a status below 400 within 30 s. Redirects count as up and aren't followed | Ports a site behind Cloudflare's proxy doesn't accept (it answers on 80, 443, 8080, 8443 and a few others) |
+| TCP | A connection to the port opens within 30 s | Port 25, and any host behind Cloudflare's proxy (use an HTTP(S) check for those) |
+
+Any port from 1 to 65535 works otherwise. A failed check opens an incident, and alerts go out after the number of consecutive failures you set for each service and channel (the bell icon).
+
 ## Stack
 
 - [Astro](https://astro.build) on Cloudflare Workers: server-rendered pages, React only where the page is interactive
@@ -45,6 +56,7 @@ Self-hosted uptime monitoring and status page that runs entirely on Cloudflare's
 Cloudflare's free plan allows 10 ms CPU per request or cron run, 50 subrequests and 50 D1 queries per run, and 100,000 requests per day.
 
 - One monitoring run handles roughly **40 services**: about 6 database calls plus one check per due service, plus alert deliveries.
+- A Worker keeps at most 6 connections open at once; further checks wait their turn, so a run with many slow services takes longer but still finishes.
 - The status page is cached for a minute, so most visits don't run the Worker at all. With Workers Cache enabled, static files count toward the daily request limit.
 - Passwords use PBKDF2 at 25k iterations to stay under the CPU limit. On Workers Paid, raise `PASSWORD_ITERATIONS` in `src/lib/encryption.ts`; existing passwords keep working.
 

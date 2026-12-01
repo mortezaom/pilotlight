@@ -34,6 +34,15 @@ import { apiFetch, errorMessage } from "@/lib/api-client";
 
 const DEFAULT_PORTS = { http: 80, https: 443 } as const;
 
+// What "up" means for each check type, and what the Worker can't reach
+const HTTP_NOTE =
+  "Up when the server answers with a status below 400 within 30 s; redirects count as up. Any port works, but a site behind Cloudflare's proxy only answers on the ports the proxy accepts (such as 80, 443, 8080 and 8443).";
+const TYPE_NOTES = {
+  http: HTTP_NOTE,
+  https: HTTP_NOTE,
+  tcp: "Up when a connection to the port opens within 30 s. Port 25 and hosts behind Cloudflare's proxy can't be reached over TCP; use an HTTP(S) check for those.",
+} as const;
+
 export function ServiceDialog({
   service,
   onOpenChange,
@@ -144,13 +153,9 @@ export function ServiceDialog({
                       </SelectContent>
                     </Select>
                     <FormMessage />
-                    {field.value === "tcp" && (
-                      <p className="text-sub border-main mt-2 border-l-2 pl-3 text-xs">
-                        Up when a connection to the port opens. Port 25 and
-                        hosts behind Cloudflare's proxy can't be checked over
-                        TCP; use an HTTP(S) check for those.
-                      </p>
-                    )}
+                    <p className="text-sub border-main mt-2 border-l-2 pl-3 text-xs">
+                      {TYPE_NOTES[field.value]}
+                    </p>
                   </FormItem>
                 )}
               />

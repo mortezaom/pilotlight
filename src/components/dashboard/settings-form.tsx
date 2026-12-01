@@ -45,7 +45,9 @@ export function SettingsForm() {
           value={Number.isNaN(checkInterval) ? "" : checkInterval}
         />
         <p className="text-muted-foreground text-xs">
-          How often every service is checked. Minimum 5 minutes.
+          How often every service is checked. Minimum 5 minutes, since the
+          schedule runs every 5. On the free plan one run handles about 40
+          services.
         </p>
       </div>
 
