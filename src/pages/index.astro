@@ -70,7 +70,7 @@ Astro.response.headers.set("Cache-Control", "public, max-age=60, stale-while-rev
                   <span data-status={service.status ?? "none"} title={`${service.name}: ${service.status ? STATUS_LABELS[service.status].toLowerCase() : "no data"}`} />
                 ))}
               </span>
-              {operational} of {visible.length} operational
+              {overall.level === "unknown" ? "first checks pending" : `${operational} of ${visible.length} operational`}
             </p>
           )}
           <h1 class="pl-hero-title" id="overall">{visible.length === 0 ? "Nothing to report yet" : overall.label}</h1>

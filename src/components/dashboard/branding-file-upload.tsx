@@ -72,7 +72,7 @@ export default function BrandingFileUpload({
     <div className="flex flex-col gap-2">
       <div className="relative">
         <div
-          className="border-input has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50 relative flex h-36 flex-col items-center justify-center overflow-hidden rounded-md border border-dashed p-4 transition-colors has-[input:focus]:ring-[3px]"
+          className="border-input has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50 relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-md border border-dashed p-4 transition-colors has-[input:focus]:ring-[3px]"
           data-dragging={isDragging || undefined}
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
@@ -94,7 +94,7 @@ export default function BrandingFileUpload({
               />
             </div>
           ) : (
-            <div className="flex h-40 flex-col items-center justify-center px-4 py-3 text-center">
+            <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
               <div
                 aria-hidden="true"
                 className="bg-background mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border"
