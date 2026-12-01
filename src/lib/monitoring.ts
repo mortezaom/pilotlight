@@ -1,3 +1,4 @@
+import { connect } from "cloudflare:sockets";
 import { and, eq, lt } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { getRecentChecks } from "@/data/services-storage";
@@ -18,7 +19,6 @@ const CHECK_TIMEOUT_MS = 30_000;
 const RETENTION_DAYS = 90;
 // enough history to count consecutive failures for any alert threshold
 const FAILURE_LOOKBACK = 20;
-const STANDARD_PORTS: Record<string, number> = { http: 80, https: 443 };
 const USER_AGENT = "Pilotlight-Monitor/1.0";
 
 export const CLEANUP_CRON = "0 3 * * *";
@@ -30,11 +30,14 @@ type CheckResult = {
   errorMessage?: string;
 };
 
-// workerd reports DNS/connection failures as an opaque "internal error"
+// workerd reports DNS/connection failures with opaque runtime messages
 const describeError = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
-  return message.startsWith("internal error")
-    ? "Connection failed (DNS lookup or network error)"
+  if (message.startsWith("internal error")) {
+    return "Connection failed (DNS lookup or network error)";
+  }
+  return message.startsWith("proxy request failed")
+    ? "Connection failed (host unreachable, port closed or blocked)"
     : message;
 };
 
@@ -49,7 +52,10 @@ const failure = (error: unknown): CheckResult =>
 async function checkHttp(service: Service): Promise<CheckResult> {
   const start = Date.now();
   try {
-    const response = await fetch(`${service.type}://${service.address}`, {
+    // URL drops the port when it is the scheme's default
+    const url = new URL(`${service.type}://${service.address}`);
+    url.port = String(service.port);
+    const response = await fetch(url, {
       headers: { "User-Agent": USER_AGENT },
       redirect: "manual",
       signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
@@ -67,52 +73,33 @@ async function checkHttp(service: Service): Promise<CheckResult> {
   }
 }
 
-async function checkTcp(
-  service: Service,
-  checkerUrl: string
-): Promise<CheckResult> {
-  if (!checkerUrl) {
-    return {
-      errorMessage: "TCP checker URL is not configured in Settings",
-      status: "error",
-    };
-  }
+/** Up when a TCP connection opens. Workers block port 25 and Cloudflare's own IPs. */
+async function checkTcp(service: Service): Promise<CheckResult> {
   const start = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let socket: ReturnType<typeof connect> | undefined;
   try {
-    const response = await fetch(checkerUrl, {
-      body: JSON.stringify({
-        host: service.address,
-        port: service.port,
-        timeout: CHECK_TIMEOUT_MS,
+    socket = connect({ hostname: service.address, port: service.port });
+    await Promise.race([
+      socket.opened,
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new DOMException("timeout", "TimeoutError")),
+          CHECK_TIMEOUT_MS
+        );
       }),
-      headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
-      method: "POST",
-      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS + 5000),
-    });
-    if (!response.ok) {
-      throw new Error(`TCP checker returned HTTP ${response.status}`);
-    }
-    // relay-tcp contract: { available, duration (ms), error }
-    const result = (await response.json()) as {
-      available: boolean;
-      duration?: number;
-      error?: string;
-    };
-    return {
-      errorMessage: result.error || undefined,
-      responseTime: Math.round(result.duration ?? Date.now() - start),
-      status: result.available ? "up" : "down",
-    };
+    ]);
+    return { responseTime: Date.now() - start, status: "up" };
   } catch (error) {
     return failure(error);
+  } finally {
+    clearTimeout(timer);
+    socket?.close().catch(() => undefined);
   }
 }
 
-// Workers' fetch ignores non-standard ports in production, so those go through the TCP checker
-export const checkService = (service: Service, tcpCheckerUrl: string) =>
-  service.type === "tcp" || STANDARD_PORTS[service.type] !== service.port
-    ? checkTcp(service, tcpCheckerUrl)
-    : checkHttp(service);
+export const checkService = (service: Service) =>
+  service.type === "tcp" ? checkTcp(service) : checkHttp(service);
 
 /**
  * Checks every service whose interval has elapsed, then records results,
@@ -137,10 +124,7 @@ export async function runMonitoring(now = Date.now()) {
     FAILURE_LOOKBACK
   );
 
-  const { defaultMonitoringInterval, tcpCheckerUrl } = settings ?? {
-    defaultMonitoringInterval: 5,
-    tcpCheckerUrl: "",
-  };
+  const defaultMonitoringInterval = settings?.defaultMonitoringInterval ?? 5;
   const due = allServices.filter((service) =>
     isDue(
       recent.get(service.id)?.[0]?.timestamp,
@@ -157,7 +141,7 @@ export async function runMonitoring(now = Date.now()) {
       // the start time, so a slow/timed-out check doesn't push the next one back
       const timestamp = new Date().toISOString();
       return {
-        result: await checkService(service, tcpCheckerUrl),
+        result: await checkService(service),
         service,
         timestamp,
       };

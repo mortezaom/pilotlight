@@ -146,16 +146,9 @@ export function ServiceDialog({
                     <FormMessage />
                     {field.value === "tcp" && (
                       <p className="text-sub border-main mt-2 border-l-2 pl-3 text-xs">
-                        TCP checks, and HTTP on ports other than 80/443, go
-                        through your TCP checker (Settings → monitoring).{" "}
-                        <a
-                          className="text-main underline underline-offset-4"
-                          href="https://github.com/mortezaom/relay-tcp"
-                          rel="noopener noreferrer"
-                          target="_blank"
-                        >
-                          Deploy the checker
-                        </a>
+                        Up when a connection to the port opens. Port 25 and
+                        hosts behind Cloudflare's proxy can't be checked over
+                        TCP; use an HTTP(S) check for those.
                       </p>
                     )}
                   </FormItem>

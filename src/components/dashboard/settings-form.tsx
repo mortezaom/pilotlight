@@ -7,18 +7,12 @@ import { apiFetch, errorMessage } from "@/lib/api-client";
 import type { GlobalSettings } from "@/lib/settings";
 
 export function SettingsForm() {
-  const [tcpCheckerUrl, setTcpCheckerUrl] = useState("");
   const [checkInterval, setCheckInterval] = useState(5);
-  const [busy, setBusy] = useState<"loading" | "saving" | "testing" | null>(
-    "loading"
-  );
+  const [busy, setBusy] = useState<"loading" | "saving" | null>("loading");
 
   useEffect(() => {
     apiFetch<GlobalSettings>("/api/settings")
-      .then((settings) => {
-        setTcpCheckerUrl(settings.tcpCheckerUrl);
-        setCheckInterval(settings.defaultMonitoringInterval);
-      })
+      .then((settings) => setCheckInterval(settings.defaultMonitoringInterval))
       .catch((error) => toast.error(errorMessage(error)))
       .finally(() => setBusy(null));
   }, []);
@@ -27,30 +21,10 @@ export function SettingsForm() {
     setBusy("saving");
     try {
       await apiFetch("/api/settings", {
-        json: {
-          defaultMonitoringInterval: checkInterval,
-          tcpCheckerUrl: tcpCheckerUrl.trim(),
-        },
+        json: { defaultMonitoringInterval: checkInterval },
         method: "POST",
       });
       toast.success("Settings saved");
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleTest = async () => {
-    setBusy("testing");
-    try {
-      const { responseTime } = await apiFetch<{ responseTime: number }>(
-        "/api/settings/test-tcp",
-        { json: { tcpCheckerUrl: tcpCheckerUrl.trim() }, method: "POST" }
-      );
-      toast.success(
-        `TCP checker works (reached 1.1.1.1:53 in ${responseTime}ms)`
-      );
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -75,42 +49,9 @@ export function SettingsForm() {
         </p>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="tcpCheckerUrl">TCP Checker Service URL</Label>
-        <Input
-          disabled={busy === "loading"}
-          id="tcpCheckerUrl"
-          onChange={(e) => setTcpCheckerUrl(e.target.value)}
-          placeholder="https://your-tcp-checker.example.com"
-          type="url"
-          value={tcpCheckerUrl}
-        />
-        <p className="text-muted-foreground text-xs">
-          Cloudflare Workers can't monitor TCP ports directly, so TCP services
-          are checked through this small external service.{" "}
-          <a
-            className="underline"
-            href="https://github.com/mortezaom/relay-tcp"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Get the TCP checker →
-          </a>
-        </p>
-      </div>
-
-      <div className="flex gap-2">
-        <Button
-          disabled={busy !== null || !tcpCheckerUrl}
-          onClick={handleTest}
-          variant="outline"
-        >
-          {busy === "testing" ? "Testing..." : "Test Connection"}
-        </Button>
-        <Button disabled={busy !== null} onClick={handleSave}>
-          {busy === "saving" ? "Saving..." : "Save Settings"}
-        </Button>
-      </div>
+      <Button disabled={busy !== null} onClick={handleSave}>
+        {busy === "saving" ? "saving…" : "save monitoring"}
+      </Button>
     </div>
   );
 }

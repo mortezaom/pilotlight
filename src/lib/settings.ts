@@ -4,7 +4,6 @@ import { DEFAULT_THEMES } from "./themes";
 
 export type GlobalSettings = {
   defaultMonitoringInterval: number; // minutes
-  tcpCheckerUrl: string;
   darkTheme: string; // theme ids from src/lib/themes.ts
   lightTheme: string;
 };
@@ -35,7 +34,6 @@ const DEFAULTS: { [K in keyof Documents]?: Documents[K] } = {
     darkTheme: DEFAULT_THEMES.dark,
     defaultMonitoringInterval: 5,
     lightTheme: DEFAULT_THEMES.light,
-    tcpCheckerUrl: "",
   },
 };
 

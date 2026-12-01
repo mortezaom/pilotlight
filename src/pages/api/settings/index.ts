@@ -10,7 +10,6 @@ const settingsSchema = z.partial(
     defaultMonitoringInterval: z.int().check(z.gte(5), z.lte(1440)),
     darkTheme: z.string().check(z.refine(isThemeId, "Unknown theme")),
     lightTheme: z.string().check(z.refine(isThemeId, "Unknown theme")),
-    tcpCheckerUrl: z.union([z.literal(""), z.url()]),
   })
 );
 

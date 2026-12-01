@@ -8,7 +8,7 @@ Self-hosted uptime monitoring and status page that runs entirely on Cloudflare's
 - **Public status page** with live overall status, 24h uptime and the last 50 checks per service, served from Workers Cache
 - **Per-service visibility**: hide a service from the status page, or show it without revealing its address
 - **Alerts** after N consecutive failures plus recovery notices, via Telegram, Discord, Slack, Email ([Resend](https://resend.com)), ntfy, Gotify and Apprise. Credentials are encrypted (AES-256-GCM) at rest
-- **HTTP, HTTPS and TCP** checks (TCP, and HTTP on non-standard ports, through a small external [checker](https://github.com/mortezaom/relay-tcp))
+- **HTTP, HTTPS and TCP** checks on any port, run from the Worker itself (no external service). TCP checks can't reach port 25 or hosts behind Cloudflare's proxy
 - **Themes**: six families (Pilotlight, Prism, Terminal, Blueprint, Signal, Graphite), each with a dark and a light variant. A theme changes colors, fonts, corners, borders, spacing, history bars and the hero, not just the palette. The admin picks a dark and a light theme; visitors get whichever matches their system setting
 - **Secure by default**: one admin account claimed with a setup secret, rate-limited login, logout that revokes every session, CSRF checks
 
